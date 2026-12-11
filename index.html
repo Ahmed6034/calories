@@ -12,7 +12,7 @@
 :root{
   --bg:#eef3f1; --panel:#fff; --ink:#10201d; --muted:#6b8079; --line:#e4ece9;
   --accent:#0f766e; --accent-2:#115e59; --soft:#e7f4f1;
-  --protein:#0f766e; --carbs:#b45309; --fat:#6d28d9; --sugar:#b42318;
+  --protein:#0f766e; --carbs:#b45309; --fat:#6d28d9; --sugar:#b42318; --sodium:#0369a1;
   --danger:#b42318; --danger-soft:#fdecea; --ok:#027a48; --warn:#b54708;
   --radius:16px;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 2px 10px rgba(16,24,40,.05);
@@ -74,8 +74,8 @@ a.link{text-decoration:none;font-size:13px}
 .mval{font-weight:700;color:var(--muted);font-size:12.5px}
 .mval b{color:var(--ink);font-size:13.5px}
 .bar.p>i{background:var(--protein)} .bar.c>i{background:var(--carbs)}
-.bar.f>i{background:var(--fat)} .bar.s>i{background:var(--sugar)}
-.bar.s.over>i,.bar.p.over>i,.bar.c.over>i,.bar.f.over>i{background:var(--danger)}
+.bar.f>i{background:var(--fat)} .bar.s>i{background:var(--sugar)} .bar.n>i{background:var(--sodium)}
+.bar.s.over>i,.bar.p.over>i,.bar.c.over>i,.bar.f.over>i,.bar.n.over>i{background:var(--danger)}
 
 /* meals */
 .meal{border-bottom:1px solid var(--line);padding:10px 0}
@@ -170,6 +170,13 @@ html[lang="en"] .nav-item .nlabel{white-space:nowrap}
   padding:10px 12px;margin:0 14px 12px;box-shadow:var(--shadow);font-size:13px}
 .install button{border:0;background:var(--accent);color:#fff;font:inherit;font-weight:800;font-size:13px;
   padding:8px 14px;border-radius:10px;cursor:pointer}
+.pv{margin-top:10px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#f8fbfa}
+.pv-head{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.pv-row{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.pv-row:last-child{border-bottom:0}
+.pv-row span{color:var(--muted)}
+.pv-row b{font-weight:600;color:var(--ink);text-align:end;overflow-wrap:anywhere}
+.pv.bad{color:var(--danger);font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -229,20 +236,21 @@ ar:{
  app:'سعراتي',today:'اليوم',add:'إضافة',library:'المكتبة',history:'السجل',
  settings:'الإعدادات',save:'حفظ',cancel:'إلغاء',close:'إغلاق',edit:'تعديل',saved:'اتحفظ',deleted:'اتحذف',
  todayBtn:'النهارده',leftToday:'فاضل لك',overBy:'زيادة {0}',eatenOf:'أكلت {0} من {1}',noTarget:'حدّد هدفك اليومي',
- protein:'بروتين',carbs:'كارب',fat:'دهون',sugar:'سكر',gUnit:'جم',leftW:'فاضل {0}',overW:'زيادة {0}',
+ protein:'بروتين',carbs:'كارب',fat:'دهون',sugar:'سكر',sodium:'صوديوم',gUnit:'جم',mgUnit:'ملجم',leftW:'فاضل {0}',overW:'زيادة {0}',
  breakfast:'فطار',lunch:'غدا',dinner:'عشا',snack:'سناك',
  mealsTitle:'الوجبات',noEntries:'مفيش حاجة مسجلة',addOne:'+ ضيف',
  pickMeal:'الوجبة',quickTitle:'لصق سريع',quickPh:'الصق السطر هنا',quickBtn:'أضف',
- quickHelp:'الشكل: وجبة | الاسم | سعرات | بروتين | كارب | دهون | سكر — مثال: فطار | بيض مقلي | 220 | 14 | 2 | 16 | 1',
- quickErr:'السطر مش مفهوم. الشكل: وجبة | الاسم | سعرات | بروتين | كارب | دهون | سكر',
+ quickHelp:'الشكل: وجبة | الاسم | 720 kcal | 42g P | 72g C | 27.5g F | 545mg sodium — السكر اختياري: 12g sugar',
+ quickErr:'السطر مش مفهوم. لازم فيه السعرات على الأقل: وجبة | الاسم | 720 kcal | 42g P | 72g C | 27.5g F | 545mg sodium',
  quickOk:'اتضاف: {0}',saveLib:'احفظه في المكتبة كمان',
+ pvTitle:'اللي هيتسجل',pvAdd:'ضيفه لليوم',pvNone:'مش موجود',
  searchPh:'دوّر على أكل في المكتبة',noFoods:'المكتبة فاضية — ضيف أول طعام',newFood:'+ طعام جديد',added:'اتضاف: {0}',
  foodNew:'طعام جديد',foodEdit:'تعديل طعام',foodName:'اسم الطعام',kcalL:'السعرات',proteinL:'بروتين (جم)',carbsL:'كارب (جم)',
- fatL:'دهون (جم)',sugarL:'سكر (جم)',perServing:'لكل حصة',delFood:'حذف الطعام',delFoodQ:'تحذف الطعام ده؟ اللي سجلته بيه مش هيتأثر.',
+ fatL:'دهون (جم)',sugarL:'سكر (جم)',sodiumL:'صوديوم (ملجم)',perServing:'لكل حصة',delFood:'حذف الطعام',delFoodQ:'تحذف الطعام ده؟ اللي سجلته بيه مش هيتأثر.',
  errName:'اكتب اسم الطعام',errNum:'اكتب أرقام صح',libNote:'كل طعام بتدخله مرة واحدة، وبعد كده بتضيفه بضغطة.',
  noDays:'لسه مفيش أيام فيها تسجيل',histNote:'دوس على أي يوم تفتحه وتشوف تفاصيله.',kcalUnit:'سعرة',
- targetsTitle:'الأهداف اليومية',kcalTarget:'هدف السعرات',proteinT:'بروتين (جم)',carbsT:'كارب (جم)',fatT:'دهون (جم)',sugarT:'سكر (جم)',
- targetsNote:'الأرقام دي انت اللي بتحددها، والتطبيق بيحسب الفاضل بس.',
+ targetsTitle:'الأهداف اليومية',kcalTarget:'هدف السعرات',proteinT:'بروتين (جم)',carbsT:'كارب (جم)',fatT:'دهون (جم)',sugarT:'سكر (جم)',sodiumT:'صوديوم (ملجم)',
+ targetsNote:'الأرقام دي انت اللي بتحددها، والتطبيق بيحسب الفاضل بس. سيبه 0 لو مش عايز هدف ليه.',
  settingsNote:'البيانات كلها محفوظة على الموبايل بس، مفيش سيرفر ومفيش نت. اعمل نسخة احتياطية كل فترة.',
  langL:'اللغة',exportBtn:'تنزيل نسخة احتياطية',importL:'استرجاع من نسخة احتياطية',importBtn:'استرجاع',
  resetBtn:'تصفير كل البيانات',resetTitle:'تصفير كل البيانات',
@@ -250,27 +258,28 @@ ar:{
  backupDone:'اتنزلت النسخة الاحتياطية',backupFail:'مش قادر أنزّل الملف هنا',pickFile:'اختار ملف النسخة الأول',imported:'اترجع البيانات',
  badFile:'الملف مش نسخة صالحة',readFail:'مش قادر أقرا الملف',delEntryQ:'تحذف السطر ده؟',
  installBanner:'تقدر تثبّت التطبيق على شاشة الموبايل',installBtn:'ثبّت',installHint:'من قايمة المتصفح: «إضافة إلى الشاشة الرئيسية»',
- errGeneric:'حصل خطأ: {0}',storageT:'المتصفح مش بيحفظ البيانات',storageB:'افتح الصفحة من Chrome، واعمل نسخة احتياطية من الإعدادات كل فترة.',
+ errGeneric:'حصل خطأ: {0}',noTargetTag:'بدون هدف',storageT:'المتصفح مش بيحفظ البيانات',storageB:'افتح الصفحة من Chrome، واعمل نسخة احتياطية من الإعدادات كل فترة.',
  setupT:'ابدأ في خطوتين',setup1:'حدّد هدف السعرات والماكروز من ⚙️',setup2:'ضيف الأكل اللي بتاكله في المكتبة، وبعدها ضيفه بضغطة'
 },
 en:{
  app:'Calories',today:'Today',add:'Add',library:'Library',history:'History',
  settings:'Settings',save:'Save',cancel:'Cancel',close:'Close',edit:'Edit',saved:'Saved',deleted:'Deleted',
  todayBtn:'Today',leftToday:'Left today',overBy:'{0} over',eatenOf:'{0} of {1} eaten',noTarget:'Set your daily target',
- protein:'Protein',carbs:'Carbs',fat:'Fat',sugar:'Sugar',gUnit:'g',leftW:'{0} left',overW:'{0} over',
+ protein:'Protein',carbs:'Carbs',fat:'Fat',sugar:'Sugar',sodium:'Sodium',gUnit:'g',mgUnit:'mg',leftW:'{0} left',overW:'{0} over',
  breakfast:'Breakfast',lunch:'Lunch',dinner:'Dinner',snack:'Snack',
  mealsTitle:'Meals',noEntries:'Nothing logged',addOne:'+ Add',
  pickMeal:'Meal',quickTitle:'Quick paste',quickPh:'Paste the line here',quickBtn:'Add',
- quickHelp:'Format: meal | name | kcal | protein | carbs | fat | sugar \u2014 e.g. breakfast | fried eggs | 220 | 14 | 2 | 16 | 1',
- quickErr:'Could not read that line. Format: meal | name | kcal | protein | carbs | fat | sugar',
+ quickHelp:'Format: meal | name | 720 kcal | 42g P | 72g C | 27.5g F | 545mg sodium \u2014 sugar is optional: 12g sugar',
+ quickErr:'Could not read that line. It needs at least the calories: meal | name | 720 kcal | 42g P | 72g C | 27.5g F | 545mg sodium',
  quickOk:'Added: {0}',saveLib:'Also save it to the library',
+ pvTitle:'Will add',pvAdd:'Add to today',pvNone:'none',
  searchPh:'Search the library',noFoods:'Library is empty \u2014 add your first food',newFood:'+ New food',added:'Added: {0}',
  foodNew:'New food',foodEdit:'Edit food',foodName:'Food name',kcalL:'Calories',proteinL:'Protein (g)',carbsL:'Carbs (g)',
- fatL:'Fat (g)',sugarL:'Sugar (g)',perServing:'per serving',delFood:'Delete food',delFoodQ:'Delete this food? Entries you logged with it stay.',
+ fatL:'Fat (g)',sugarL:'Sugar (g)',sodiumL:'Sodium (mg)',perServing:'per serving',delFood:'Delete food',delFoodQ:'Delete this food? Entries you logged with it stay.',
  errName:'Enter a food name',errNum:'Enter valid numbers',libNote:'Enter each food once, then add it with one tap.',
  noDays:'No days logged yet',histNote:'Tap a day to open it.',kcalUnit:'kcal',
- targetsTitle:'Daily targets',kcalTarget:'Calorie target',proteinT:'Protein (g)',carbsT:'Carbs (g)',fatT:'Fat (g)',sugarT:'Sugar (g)',
- targetsNote:'You set these numbers; the app only does the arithmetic.',
+ targetsTitle:'Daily targets',kcalTarget:'Calorie target',proteinT:'Protein (g)',carbsT:'Carbs (g)',fatT:'Fat (g)',sugarT:'Sugar (g)',sodiumT:'Sodium (mg)',
+ targetsNote:'You set these numbers; the app only does the arithmetic. Leave 0 for no target.',
  settingsNote:'All data stays on this phone. No server, no network. Download a backup now and then.',
  langL:'Language',exportBtn:'Download backup',importL:'Restore from a backup',importBtn:'Restore',
  resetBtn:'Erase all data',resetTitle:'Erase all data',
@@ -278,7 +287,7 @@ en:{
  backupDone:'Backup downloaded',backupFail:'Could not download the file here',pickFile:'Choose the backup file first',imported:'Data restored',
  badFile:'That file is not a valid backup',readFail:'Could not read the file',delEntryQ:'Delete this entry?',
  installBanner:'You can install this app on your phone',installBtn:'Install',installHint:'From the browser menu: "Add to Home screen"',
- errGeneric:'Something went wrong: {0}',storageT:'This browser will not save data',storageB:'Open the page in Chrome, and download a backup from Settings now and then.',
+ errGeneric:'Something went wrong: {0}',noTargetTag:'no target',storageT:'This browser will not save data',storageB:'Open the page in Chrome, and download a backup from Settings now and then.',
  setupT:'Start in 2 steps',setup1:'Set your calorie and macro targets in \u2699\uFE0F',setup2:'Add the foods you eat to the library, then add them with one tap'
 }
 };
@@ -299,14 +308,14 @@ var storageOK=true;
 try{localStorage.setItem('__probe__','1');localStorage.removeItem('__probe__');}catch(e){storageOK=false;}
 
 function defaultState(){
-  return {version:1,lang:'ar',
-    targets:{kcal:2000,protein:120,carbs:220,fat:65,sugar:40},
+  return {version:1,lang:'en',
+    targets:{kcal:1750,protein:135,carbs:135,fat:50,sugar:0,sodium:2300},
     foods:[],entries:[]};
 }
 function normalize(s){
   if(!s||typeof s!=='object') return defaultState();
   if(!s.targets||typeof s.targets!=='object') s.targets=defaultState().targets;
-  ['kcal','protein','carbs','fat','sugar'].forEach(function(k){
+  ['kcal','protein','carbs','fat','sugar','sodium'].forEach(function(k){
     s.targets[k]=Math.max(0,round1(s.targets[k]));
   });
   if(!Array.isArray(s.foods)) s.foods=[];
@@ -314,13 +323,13 @@ function normalize(s){
   if(s.lang!=='en'&&s.lang!=='ar') s.lang='ar';
   s.foods.forEach(function(f){
     if(!f.id) f.id=uid();
-    ['kcal','protein','carbs','fat','sugar'].forEach(function(k){f[k]=Math.max(0,round1(f[k]));});
+    ['kcal','protein','carbs','fat','sugar','sodium'].forEach(function(k){f[k]=Math.max(0,round1(f[k]));});
     f.name=String(f.name||'').trim();
   });
   s.entries.forEach(function(e){
     if(!e.id) e.id=uid();
     if(MEALS.indexOf(e.meal)<0) e.meal='snack';
-    ['kcal','protein','carbs','fat','sugar'].forEach(function(k){e[k]=Math.max(0,round1(e[k]));});
+    ['kcal','protein','carbs','fat','sugar','sodium'].forEach(function(k){e[k]=Math.max(0,round1(e[k]));});
     if(!e.date) e.date=todayISO();
     e.name=String(e.name||'').trim();
   });
@@ -342,7 +351,7 @@ function loadState(){
 function save(){saveStateTo(state);}
 var state=loadState();
 lang=state.lang;
-var ui={tab:'today',day:todayISO(),meal:'breakfast',q:''};
+var ui={tab:'today',day:todayISO(),meal:'breakfast',q:'',pasteRaw:'',pasteParsed:null,pvFor:null};
 
 /* ---------- computations ---------- */
 function entriesOf(day){
@@ -354,13 +363,13 @@ function entriesOf(day){
     }).map(function(x){return x.e;});
 }
 function totalsOf(day){
-  var tot={kcal:0,protein:0,carbs:0,fat:0,sugar:0};
+  var tot={kcal:0,protein:0,carbs:0,fat:0,sugar:0,sodium:0};
   state.entries.forEach(function(e){
     if(e.date!==day) return;
-    tot.kcal+=e.kcal;tot.protein+=e.protein;tot.carbs+=e.carbs;tot.fat+=e.fat;tot.sugar+=e.sugar;
+    tot.kcal+=e.kcal;tot.protein+=e.protein;tot.carbs+=e.carbs;tot.fat+=e.fat;tot.sugar+=e.sugar;tot.sodium+=e.sodium;
   });
   tot.kcal=round0(tot.kcal);tot.protein=round1(tot.protein);tot.carbs=round1(tot.carbs);
-  tot.fat=round1(tot.fat);tot.sugar=round1(tot.sugar);
+  tot.fat=round1(tot.fat);tot.sugar=round1(tot.sugar);tot.sodium=round0(tot.sodium);
   return tot;
 }
 function mealTotals(day,meal){
@@ -374,13 +383,14 @@ function daysWithEntries(){
   return out.sort(function(a,b){return a<b?1:-1;});
 }
 function macroLine(e){
-  var s=lang==='ar'?['ب','ك','د','س']:['P','C','F','S'];
-  return s[0]+' '+num(e.protein)+' \u00B7 '+s[1]+' '+num(e.carbs)+' \u00B7 '+s[2]+' '+num(e.fat)+' \u00B7 '+s[3]+' '+num(e.sugar);
+  var s=lang==='ar'?['ب','ك','د','س','ص']:['P','C','F','S','Na'];
+  return s[0]+' '+num(e.protein)+' \u00B7 '+s[1]+' '+num(e.carbs)+' \u00B7 '+s[2]+' '+num(e.fat)+' \u00B7 '+s[3]+' '+num(e.sugar)+' \u00B7 '+s[4]+' '+kcal(e.sodium);
 }
 function macroLineOf(o){
-  var s=lang==='ar'?['ب','ك','د','س']:['P','C','F','S'];
-  return s[0]+' '+num(o.protein)+' \u00B7 '+s[1]+' '+num(o.carbs)+' \u00B7 '+s[2]+' '+num(o.fat)+' \u00B7 '+s[3]+' '+num(o.sugar);
+  var s=lang==='ar'?['ب','ك','د','س','ص']:['P','C','F','S','Na'];
+  return s[0]+' '+num(o.protein)+' \u00B7 '+s[1]+' '+num(o.carbs)+' \u00B7 '+s[2]+' '+num(o.fat)+' \u00B7 '+s[3]+' '+num(o.sugar)+' \u00B7 '+s[4]+' '+kcal(o.sodium);
 }
+function unitOf(k){return k==='sodium'?t('mgUnit'):t('gUnit');}
 
 /* ---------- components ---------- */
 function dayBar(){
@@ -435,16 +445,21 @@ function viewToday(){
       '<div class="hint">'+t('storageB')+'</div></div>';
   }
   h+='<div class="card">';
-  [['protein','p'],['carbs','c'],['fat','f'],['sugar','s']].forEach(function(m){
+  [['protein','p'],['carbs','c'],['fat','f'],['sugar','s'],['sodium','n']].forEach(function(m){
     var key=m[0],cls=m[1];
     var val=tot[key],tgt=round1(tg[key]);
-    var p=tgt>0?Math.min(100,Math.round(val/tgt*100)):0;
-    var diff=round1(tgt-val);
-    var overM=diff<0;
-    h+='<div class="mrow"><div class="mrow-top"><span class="mname">'+t(key)+'</span>'+
-      '<span class="mval"><b>'+num(val)+'</b> / '+num(tgt)+' '+t('gUnit')+' \u00B7 '+
-      (overM?'<span class="neg">'+t('overW',[num(-diff)])+'</span>':t('leftW',[num(diff)]))+'</span></div>'+
-      '<div class="bar '+cls+(overM?' over':'')+'"><i style="width:'+p+'%"></i></div></div>';
+    if(tgt<=0){
+      h+='<div class="mrow"><div class="mrow-top"><span class="mname">'+t(key)+'</span>'+
+        '<span class="mval"><b>'+num(val)+'</b> '+unitOf(key)+' \u00B7 '+t('noTargetTag')+'</span></div></div>';
+    }else{
+      var p=Math.min(100,Math.round(val/tgt*100));
+      var diff=round1(tgt-val);
+      var overM=diff<0;
+      h+='<div class="mrow"><div class="mrow-top"><span class="mname">'+t(key)+'</span>'+
+        '<span class="mval"><b>'+num(val)+'</b> / '+num(tgt)+' '+unitOf(key)+' \u00B7 '+
+        (overM?'<span class="neg">'+t('overW',[num(-diff)])+'</span>':t('leftW',[num(diff)]))+'</span></div>'+
+        '<div class="bar '+cls+(overM?' over':'')+'"><i style="width:'+p+'%"></i></div></div>';
+    }
   });
   h+='</div>';
   var list=entriesOf(day);
@@ -480,9 +495,10 @@ function viewAdd(){
   h+='</div>';
   h+='<div class="card">'+
       '<div class="sechead" style="margin:0 0 6px"><h3 style="color:var(--ink);font-size:15px">'+t('quickTitle')+'</h3></div>'+
-      '<textarea id="paste" placeholder="'+esc(t('quickPh'))+'"></textarea>'+
+      '<textarea id="paste" rows="3" placeholder="'+esc(t('quickPh'))+'">'+esc(ui.pasteRaw||'')+'</textarea>'+
+      '<div id="pv">'+(ui.pasteParsed?pvHTML(ui.pasteParsed):'')+'</div>'+
       '<div class="hint" style="margin-top:8px">'+t('quickHelp')+'</div>'+
-      '<button class="btn primary wide" data-action="paste-add">'+t('quickBtn')+'</button>'+
+      '<button class="btn primary wide" data-action="paste-add">'+(ui.pasteParsed?t('pvAdd'):t('quickBtn'))+'</button>'+
     '</div>';
   h+='<label class="fl">'+t('library')+'</label>';
   h+='<input id="q" type="text" placeholder="'+esc(t('searchPh'))+'" value="'+esc(ui.q||'')+'">';
@@ -600,6 +616,7 @@ function openFoodSheet(id){
       '<div><label class="fl">'+t('carbsL')+'</label><input id="fd-carbs" type="number" inputmode="decimal" step="0.1" value="'+(o.carbs||'')+'" placeholder="0"></div>'+
       '<div><label class="fl">'+t('fatL')+'</label><input id="fd-fat" type="number" inputmode="decimal" step="0.1" value="'+(o.fat||'')+'" placeholder="0"></div>'+
       '<div><label class="fl">'+t('sugarL')+'</label><input id="fd-sugar" type="number" inputmode="decimal" step="0.1" value="'+(o.sugar||'')+'" placeholder="0"></div>'+
+      '<div><label class="fl">'+t('sodiumL')+'</label><input id="fd-sodium" type="number" inputmode="decimal" step="1" value="'+(o.sodium||'')+'" placeholder="0"></div>'+
     '</div>'+
     '<div class="sheet-note">'+t('perServing')+'</div>'+
     '<button class="btn primary wide" data-action="save-food" data-id="'+esc(o.id||'')+'">'+t('save')+'</button>';
@@ -616,6 +633,7 @@ function openTargetsSheet(){
       '<div><label class="fl">'+t('carbsT')+'</label><input id="tg-carbs" type="number" inputmode="decimal" step="1" value="'+g.carbs+'"></div>'+
       '<div><label class="fl">'+t('fatT')+'</label><input id="tg-fat" type="number" inputmode="decimal" step="1" value="'+g.fat+'"></div>'+
       '<div><label class="fl">'+t('sugarT')+'</label><input id="tg-sugar" type="number" inputmode="decimal" step="1" value="'+g.sugar+'"></div>'+
+      '<div><label class="fl">'+t('sodiumT')+'</label><input id="tg-sodium" type="number" inputmode="decimal" step="1" value="'+(g.sodium||0)+'"></div>'+
     '</div>'+
     '<div class="sheet-note">'+t('targetsNote')+'</div>'+
     '<button class="btn primary wide" data-action="save-targets">'+t('save')+'</button>');
@@ -639,13 +657,13 @@ function openSettings(){
 /* ---------- mutations ---------- */
 function addEntry(o){
   state.entries.push({id:uid(),date:o.date||ui.day,meal:o.meal||ui.meal,name:o.name,
-    kcal:round1(o.kcal),protein:round1(o.protein),carbs:round1(o.carbs),fat:round1(o.fat),sugar:round1(o.sugar)});
+    kcal:round1(o.kcal),protein:round1(o.protein),carbs:round1(o.carbs),fat:round1(o.fat),sugar:round1(o.sugar),sodium:round1(o.sodium)});
   save();
 }
 function addFromFood(id){
   var f=foodById(id);
   if(!f){return;}
-  addEntry({name:f.name,kcal:f.kcal,protein:f.protein,carbs:f.carbs,fat:f.fat,sugar:f.sugar,meal:ui.meal});
+  addEntry({name:f.name,kcal:f.kcal,protein:f.protein,carbs:f.carbs,fat:f.fat,sugar:f.sugar,sodium:f.sodium,meal:ui.meal});
   render();
   toast(t('added',[f.name]));
 }
@@ -657,34 +675,101 @@ function mealFromWord(w){
     'سناك':'snack','سناكس':'snack','snack':'snack','snacks':'snack'};
   return map[s]||null;
 }
+var PASTE_FIELDS=['kcal','protein','carbs','fat','sugar','sodium'];
+function pvField(tok){
+  var s=String(tok||'').toLowerCase();
+  if(/sodium|\u0635\u0648\u062f\u064a\u0648\u0645|\u0645\u0644\u062d/.test(s)) return 'sodium';
+  if(/protein|prot(?![a-z])|\u0628\u0631\u0648\u062a\u064a\u0646/.test(s)) return 'protein';
+  if(/carb|\u0643\u0627\u0631\u0628|\u0643\u0631\u0628\u0648|\u0646\u0634\u0648\u064a/.test(s)) return 'carbs';
+  if(/sugar|\u0633\u0643\u0631/.test(s)) return 'sugar';
+  if(/fat|\u062f\u0647\u0648\u0646/.test(s)) return 'fat';
+  if(/kcal|calorie|\u0643\u0627\u0644\u0648\u0631\u064a|\u0633\u0639\u0631\u0627\u062a|\u0633\u0639\u0631\u0629/.test(s)) return 'kcal';
+  var u=(s.match(/(?:^|[^a-z])(kcal|cal|mg|g)(?![a-z])/)||[])[1];
+  if(u==='kcal'||u==='cal') return 'kcal';
+  if(u==='mg') return 'sodium';
+  var l=(s.match(/(?:^|[^a-z])([pcfsk])(?![a-z])/)||[])[1];
+  if(l) return {p:'protein',c:'carbs',f:'fat',s:'sugar',k:'kcal'}[l];
+  return null;
+}
 function parsePaste(line){
   var raw=String(line||'').trim();
   if(!raw) return null;
   var parts=raw.split('|');
-  if(parts.length<6) parts=raw.split(/\t|;/);
-  parts=parts.map(function(s){return s.trim();}).filter(function(s,i,arr){return !(s===''&&arr.length>7);});
-  var meal=null;
-  if(parts.length>=7){var m=mealFromWord(parts[0]);if(m){meal=m;parts.shift();}}
-  if(parts.length<6) return null;
-  var name=parts[0];
-  var nums=parts.slice(1,6).map(function(s){return parseFloat(String(s).replace(/[^0-9.]/g,''));});
-  for(var i=0;i<nums.length;i++){if(isNaN(nums[i])||nums[i]<0) return null;}
+  if(parts.length<3) parts=raw.split(/\t|;/);
+  parts=parts.map(function(x){return String(x).trim();}).filter(function(x){return x!=='';});
+  if(parts.length<2) return null;
+  var meal=mealFromWord(parts[0]);
+  if(meal) parts.shift();
+  var name=String(parts.shift()||'').replace(/^[\s\-\u2013]+|[\s\-\u2013]+$/g,'');
   if(!name) return null;
-  return {meal:meal||ui.meal,name:name,kcal:nums[0],protein:nums[1],carbs:nums[2],fat:nums[3],sugar:nums[4]};
+  var out={meal:meal||ui.meal,name:name,kcal:0,protein:0,carbs:0,fat:0,sugar:0,sodium:0};
+  var has={},labeled=0,loose=[];
+  parts.forEach(function(tok){
+    var v=parseFloat(String(tok).replace(/,/g,'.').replace(/[^0-9.]/g,''));
+    if(isNaN(v)) return;
+    v=Math.max(0,v);
+    var f=pvField(tok);
+    if(f&&!has[f]){out[f]=v;has[f]=true;labeled++;}
+    else if(!f){loose.push(v);}
+  });
+  if(!labeled&&loose.length){
+    for(var i=0;i<loose.length&&i<PASTE_FIELDS.length;i++){out[PASTE_FIELDS[i]]=loose[i];has[PASTE_FIELDS[i]]=true;}
+    labeled=loose.length;
+  }
+  if(!has.kcal) return null;
+  out.has=has;
+  return out;
+}
+function pvRow(label,val){
+  return '<div class="pv-row"><span>'+esc(label)+'</span><b>'+esc(val)+'</b></div>';
+}
+function pvHTML(p){
+  if(!p) return '';
+  var none=t('pvNone');
+  var h='<div class="pv"><div class="pv-head">'+esc(t('pvTitle'))+'</div>';
+  h+=pvRow(t('pickMeal'),t(p.meal));
+  h+=pvRow(t('foodName'),p.name);
+  h+=pvRow(t('kcalL'),kcal(p.kcal)+' '+t('kcalUnit'));
+  h+=pvRow(t('protein'),num(p.protein)+' '+t('gUnit'));
+  h+=pvRow(t('carbs'),num(p.carbs)+' '+t('gUnit'));
+  h+=pvRow(t('fat'),num(p.fat)+' '+t('gUnit'));
+  h+=pvRow(t('sugar'),(p.has&&p.has.sugar)?num(p.sugar)+' '+t('gUnit'):none);
+  h+=pvRow(t('sodium'),(p.has&&p.has.sodium)?num(p.sodium)+' '+t('mgUnit'):none);
+  h+='</div>';
+  return h;
+}
+function updatePastePreview(){
+  var el=$('#paste'),box=$('#pv');
+  ui.pasteRaw=el?el.value:'';
+  ui.pvFor=ui.pasteRaw;
+  var p=parsePaste(ui.pasteRaw);
+  ui.pasteParsed=p;
+  if(box){
+    box.innerHTML=!String(ui.pasteRaw).trim()?'':(p?pvHTML(p):'<div class="pv bad">'+esc(t('quickErr'))+'</div>');
+  }
+  var btn=$('[data-action="paste-add"]');
+  if(btn) btn.textContent=p?t('pvAdd'):t('quickBtn');
+  if(p&&p.meal&&p.meal!==ui.meal){
+    ui.meal=p.meal;
+    $$('[data-meal-pick]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-meal-pick')===ui.meal);});
+  }
 }
 function doPaste(){
   var el=$('#paste');
-  var parsed=parsePaste(el?el.value:'');
-  if(!parsed){toast(t('quickErr'));return;}
+  var raw=el?el.value:ui.pasteRaw;
+  var parsed=parsePaste(raw);
+  if(!parsed){ui.pasteParsed=null;updatePastePreview();toast(t('quickErr'));return;}
+  if(ui.pvFor!==raw){ui.pasteParsed=parsed;updatePastePreview();return;}
   addEntry(parsed);
   var sl=$('#savelib');
   if(!sl||sl.checked){
     var exists=state.foods.some(function(f){return (f.name||'').toLowerCase()===parsed.name.toLowerCase();});
     if(!exists){
-      state.foods.push({id:uid(),name:parsed.name,kcal:parsed.kcal,protein:parsed.protein,carbs:parsed.carbs,fat:parsed.fat,sugar:parsed.sugar});
+      state.foods.push({id:uid(),name:parsed.name,kcal:parsed.kcal,protein:parsed.protein,carbs:parsed.carbs,fat:parsed.fat,sugar:parsed.sugar,sodium:parsed.sodium});
       save();
     }
   }
+  ui.pasteRaw='';ui.pasteParsed=null;ui.pvFor=null;
   if(el) el.value='';
   ui.q='';
   render();
@@ -701,7 +786,7 @@ function saveFood(id){
   var name=((($('#fd-name')||{}).value)||'').trim();
   if(!name){toast(t('errName'));return;}
   var vals={};
-  var keys=['kcal','protein','carbs','fat','sugar'];
+  var keys=['kcal','protein','carbs','fat','sugar','sodium'];
   for(var i=0;i<keys.length;i++){
     var v=parseFloat(String((($('#fd-'+keys[i])||{}).value)||'0').replace(',','.'));
     if(isNaN(v)||v<0){toast(t('errNum'));return;}
@@ -713,7 +798,7 @@ function saveFood(id){
   save();closeSheet();render();toast(t('saved'));
 }
 function saveTargets(){
-  var keys=['kcal','protein','carbs','fat','sugar'];
+  var keys=['kcal','protein','carbs','fat','sugar','sodium'];
   var vals={};
   for(var i=0;i<keys.length;i++){
     var v=parseFloat(String((($('#tg-'+keys[i])||{}).value)||'0').replace(',','.'));
@@ -773,6 +858,7 @@ if(location.protocol==='https:'||location.protocol==='http:'){
 document.addEventListener('input',function(ev){
   var el=ev.target;
   if(!el) return;
+  if(el.id==='paste'){updatePastePreview();return;}
   if(el.id==='q'){
     ui.q=el.value;
     var q=el.value.toLowerCase();
