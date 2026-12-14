@@ -258,7 +258,9 @@ ar:{
  recoverNote:'التطبيق بيدوّر على أي نسخة من بياناتك لسه موجودة على الجهاز. لو لقى حاجة هتلاقيها تحت، ودوس استرجاع.',
  recoverNone:'مفيش أي نسخة تانية على الجهاز.',
  recoverMeta:'{0} سطر · {1} طعام · من {2} لـ {3}',
- restoredOk:'اترجع: {0} سطر',noExportYet:'لسه معملتش نسخة احتياطية.',lastExport:'آخر نسخة احتياطية: {0}',
+ restoredOk:'اترجع: {0} سطر',
+ snapLine:'آخر نسخة تلقائية جوه المتصفح: {0}',snapNone:'لسه مفيش نسخة تلقائية جوه المتصفح.',
+ copyLine:'النسخة التلقائية دي جوه المتصفح بس، وبتضيع لو مسحت بيانات المتصفح. الملف اللي بتنزله هو اللي بيفضل.',noExportYet:'لسه معملتش نسخة احتياطية.',lastExport:'آخر نسخة احتياطية: {0}',
 badKept:'البيانات اللي على الجهاز مش مقروءة، وسايبينها زي ما هي',
  bakRestored:'رجّعنا آخر نسخة سليمة كانت محفوظة',bakRestoredBtn:'شوفها',unreadableBtn:'افتح الاسترجاع',
  resetBtn:'تصفير كل البيانات',resetTitle:'تصفير كل البيانات',
@@ -296,7 +298,9 @@ en:{
  recoverNote:'The app looks for any copy of your data still on this phone. If it finds one it is listed below with a Restore button.',
  recoverNone:'No other copy found on this device.',
  recoverMeta:'{0} entries · {1} foods · {2} to {3}',
- restoredOk:'Restored {0} entries',noExportYet:'No backup saved yet.',lastExport:'Last backup: {0}',
+ restoredOk:'Restored {0} entries',
+ snapLine:'Last automatic copy inside this browser: {0}',snapNone:'No automatic copy inside this browser yet.',
+ copyLine:'That automatic copy lives inside this browser only and is lost if you clear the browser. The file you download is the one that stays.',noExportYet:'No backup saved yet.',lastExport:'Last backup: {0}',
 badKept:'The saved data on this phone cannot be read; the original is kept',
  bakRestored:'Restored the last good copy that was saved',bakRestoredBtn:'View',unreadableBtn:'Open recovery',
  resetBtn:'Erase all data',resetTitle:'Erase all data',
@@ -401,6 +405,36 @@ function loadState(){
 function save(){
   saveStateTo(state);
   if(storageOK){unreadableRaw=null;recoveredFromBackup=false;}
+}
+function snapshotKeys(){
+  var out=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k&&k.indexOf(STORE_KEY+'.snap.')===0) out.push(k);
+    }
+  }catch(e){}
+  out.sort();
+  return out;
+}
+function pruneSnapshots(){
+  var ks=snapshotKeys();
+  while(ks.length>5){try{localStorage.removeItem(ks.shift());}catch(e){break;}}
+}
+function lastSnapshot(){
+  var ks=snapshotKeys();
+  return ks.length?ks[ks.length-1].slice((STORE_KEY+'.snap.').length):'';
+}
+function snapshotNow(){
+  if(!state.entries||!state.entries.length) return;
+  var key=STORE_KEY+'.snap.'+todayISO();
+  try{
+    if(localStorage.getItem(key)){pruneSnapshots();return;}
+    var json=JSON.stringify(state);
+    if(json.length>200000) return;
+    localStorage.setItem(key,json);
+  }catch(e){return;}
+  pruneSnapshots();
 }
 function lastExport(){
   try{return localStorage.getItem(EXPORT_KEY)||'';}catch(e){return '';}
@@ -769,6 +803,8 @@ function openSettings(){
     '<button class="btn ghost wide" data-action="export">'+t('exportBtn')+'</button>'+
     '<div class="sheet-note">'+esc(lastExport()?t('lastExport',[lastExport()]):t('noExportYet'))+'</div>'+
     '<button class="btn ghost wide" data-action="recover">'+esc(t('recoverBtn'))+'</button>'+
+    '<div class="sheet-note">'+esc(lastSnapshot()?t('snapLine',[lastSnapshot()]):t('snapNone'))+'</div>'+
+    '<div class="sheet-note">'+esc(t('copyLine'))+'</div>'+
     '<label class="fl">'+t('importL')+'</label><input id="import-file" type="file" accept=".json,application/json">'+
     '<button class="btn ghost wide" data-action="do-import">'+t('importBtn')+'</button>'+
     '<button class="btn danger wide" data-action="ask-reset">'+t('resetBtn')+'</button>');
@@ -1115,6 +1151,7 @@ window.addEventListener('error',function(e){
 
 /* ---------- init ---------- */
 if(!location.hash) location.hash='#/today';
+snapshotNow();
 render();
 })();
 </script>
