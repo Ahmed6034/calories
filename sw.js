@@ -1,5 +1,5 @@
 var PREFIX='calories-';
-var CACHE='calories-v4';
+var CACHE='calories-v5';
 var ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS);}).then(function(){return self.skipWaiting();}));
