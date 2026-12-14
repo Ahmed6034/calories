@@ -186,6 +186,7 @@ html[lang="en"] .nav-item .nlabel{white-space:nowrap}
     <button class="gear" data-action="settings" aria-label="settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 8h6M14 8h6M4 16h4M12 16h8"/><circle cx="12" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg></button>
   </header>
   <div id="install-banner" class="install hide"><span class="itext"></span><button data-action="install"></button></div>
+  <div id="backup-banner" class="install hide"><span class="itext"></span><button data-action="export"></button></div>
   <main id="view"></main>
   <nav id="nav">
     <a class="nav-item" data-tab="today" href="#/today"><span class="ni"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4v4.6l3 1.8"/></svg></span><span class="nlabel"></span></a>
@@ -253,6 +254,13 @@ ar:{
  targetsNote:'الأرقام دي انت اللي بتحددها، والتطبيق بيحسب الفاضل بس. سيبه 0 لو مش عايز هدف ليه.',
  settingsNote:'البيانات كلها محفوظة على الموبايل بس، مفيش سيرفر ومفيش نت. اعمل نسخة احتياطية كل فترة.',
  langL:'اللغة',exportBtn:'تنزيل نسخة احتياطية',importL:'استرجاع من نسخة احتياطية',importBtn:'استرجاع',
+ recoverBtn:'دوّر على بيانات قديمة على الموبايل',recoverTitle:'استرجاع بيانات',
+ recoverNote:'التطبيق بيدوّر على أي نسخة من بياناتك لسه موجودة على الجهاز. لو لقى حاجة هتلاقيها تحت، ودوس استرجاع.',
+ recoverNone:'مفيش أي نسخة تانية على الجهاز.',
+ recoverMeta:'{0} سطر · {1} طعام · من {2} لـ {3}',
+ restoredOk:'اترجع: {0} سطر',noExportYet:'لسه معملتش نسخة احتياطية.',lastExport:'آخر نسخة احتياطية: {0}',
+badKept:'البيانات اللي على الجهاز مش مقروءة، وسايبينها زي ما هي',
+ bakRestored:'رجّعنا آخر نسخة سليمة كانت محفوظة',bakRestoredBtn:'شوفها',unreadableBtn:'افتح الاسترجاع',
  resetBtn:'تصفير كل البيانات',resetTitle:'تصفير كل البيانات',
  resetNote:'ده هيمسح كل الأكل والمكتبة والأهداف ويرجّع التطبيق زي أول مرة.',resetQ:'أيوه، امسح كل حاجة',resetDone:'اتصفّرت البيانات',
  backupDone:'اتنزلت النسخة الاحتياطية',backupFail:'مش قادر أنزّل الملف هنا',pickFile:'اختار ملف النسخة الأول',imported:'اترجع البيانات',
@@ -282,6 +290,13 @@ en:{
  targetsNote:'You set these numbers; the app only does the arithmetic. Leave 0 for no target.',
  settingsNote:'All data stays on this phone. No server, no network. Download a backup now and then.',
  langL:'Language',exportBtn:'Download backup',importL:'Restore from a backup',importBtn:'Restore',
+ recoverBtn:'Search this device for saved data',recoverTitle:'Recover data',
+ recoverNote:'The app looks for any copy of your data still on this phone. If it finds one it is listed below with a Restore button.',
+ recoverNone:'No other copy found on this device.',
+ recoverMeta:'{0} entries · {1} foods · {2} to {3}',
+ restoredOk:'Restored {0} entries',noExportYet:'No backup saved yet.',lastExport:'Last backup: {0}',
+badKept:'The saved data on this phone cannot be read; the original is kept',
+ bakRestored:'Restored the last good copy that was saved',bakRestoredBtn:'View',unreadableBtn:'Open recovery',
  resetBtn:'Erase all data',resetTitle:'Erase all data',
  resetNote:'This deletes every entry, the library and the targets and returns the app to first run.',resetQ:'Yes, erase everything',resetDone:'All data erased',
  backupDone:'Backup downloaded',backupFail:'Could not download the file here',pickFile:'Choose the backup file first',imported:'Data restored',
@@ -335,20 +350,119 @@ function normalize(s){
   });
   return s;
 }
+var BACKUP_KEY=STORE_KEY+'.bak';
+var BAD_KEY=STORE_KEY+'.unreadable';
+var EXPORT_KEY=STORE_KEY+'.exported';
+var unreadableRaw=null, recoveredFromBackup=false;
+function looksLikeState(o){
+  return !!o&&typeof o==='object'&&!Array.isArray(o)&&(Array.isArray(o.entries)||Array.isArray(o.foods));
+}
+function parseState(raw){
+  try{var o=JSON.parse(raw);return looksLikeState(o)?o:null;}catch(e){return null;}
+}
 function saveStateTo(s){
-  try{localStorage.setItem(STORE_KEY,JSON.stringify(s));storageOK=true;}
+  var json=JSON.stringify(s),prev=null;
+  try{prev=localStorage.getItem(STORE_KEY);}catch(e){}
+  try{localStorage.setItem(STORE_KEY,json);storageOK=true;}
   catch(e){storageOK=false;}
+  if(storageOK&&prev&&prev!==json){
+    var p=parseState(prev);
+    if(p&&Array.isArray(p.entries)&&p.entries.length){
+      try{localStorage.setItem(BACKUP_KEY,prev);}catch(e2){}
+    }
+  }
 }
 function loadState(){
+  var raw=null;
+  try{raw=localStorage.getItem(STORE_KEY);}catch(e){}
+  if(raw){
+    var parsed=parseState(raw);
+    if(parsed) return normalize(parsed);
+    unreadableRaw=raw;
+    try{localStorage.setItem(BAD_KEY,raw);}catch(e){}
+    try{
+      var bk=localStorage.getItem(BACKUP_KEY),b=bk?parseState(bk):null;
+      if(b){recoveredFromBackup=true;return normalize(b);}
+    }catch(e){}
+    return defaultState();
+  }
   try{
-    var raw=localStorage.getItem(STORE_KEY);
-    if(raw) return normalize(JSON.parse(raw));
+    var bk2=localStorage.getItem(BACKUP_KEY),b2=bk2?parseState(bk2):null;
+    if(b2&&Array.isArray(b2.entries)&&b2.entries.length){recoveredFromBackup=true;return normalize(b2);}
   }catch(e){}
   var fresh=defaultState();
   saveStateTo(fresh);
   return fresh;
 }
-function save(){saveStateTo(state);}
+function save(){
+  saveStateTo(state);
+  if(storageOK){unreadableRaw=null;recoveredFromBackup=false;}
+}
+function lastExport(){
+  try{return localStorage.getItem(EXPORT_KEY)||'';}catch(e){return '';}
+}
+function daysSince(iso){
+  var d=Date.parse(String(iso)+'T00:00:00');
+  if(isNaN(d)) return 999;
+  var n=Date.parse(todayISO()+'T00:00:00');
+  if(isNaN(n)) return 999;
+  return Math.round((n-d)/86400000);
+}
+function backupCandidates(){
+  var out=[];
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k==='__probe__') continue;
+      var v=localStorage.getItem(k),o=v?parseState(v):null;
+      if(!o) continue;
+      var ds=(o.entries||[]).map(function(e){return e.date;}).filter(Boolean).sort();
+      out.push({key:k,entries:(o.entries||[]).length,foods:(o.foods||[]).length,from:ds[0]||'-',to:ds[ds.length-1]||'-'});
+    }
+  }catch(e){}
+  out.sort(function(a,b){return b.entries-a.entries;});
+  return out;
+}
+function openRecovery(){
+  var list=backupCandidates(),body='';
+  body+='<div class="sheet-note" style="margin-top:0">'+esc(t('recoverNote'))+'</div>';
+  if(!list.length){body+='<div class="sheet-note">'+esc(t('recoverNone'))+'</div>';}
+  list.forEach(function(c){
+    body+='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid rgba(0,0,0,.08);padding:10px 0">'+
+      '<div style="min-width:0"><b style="font-size:13px">'+esc(c.key)+'</b>'+
+      '<div style="font-size:11.5px;opacity:.65;margin-top:2px">'+esc(t('recoverMeta',[String(c.entries),String(c.foods),c.from,c.to]))+'</div></div>'+
+      '<button class="btn ghost" style="width:auto;padding:8px 14px" data-action="restore-key" data-key="'+esc(c.key)+'">'+esc(t('importBtn'))+'</button></div>';
+  });
+  body+='<button class="btn ghost wide" data-action="close-sheet" style="margin-top:10px">'+esc(t('close'))+'</button>';
+  openSheet(t('recoverTitle'),body);
+}
+function restoreKey(key){
+  var raw=null;
+  try{raw=localStorage.getItem(key);}catch(e){}
+  var o=raw?parseState(raw):null;
+  if(!o){toast(t('badFile'));return;}
+  state=normalize(o);lang=state.lang;
+  recoveredFromBackup=false;unreadableRaw=null;
+  saveStateTo(state);
+  closeSheet();render();toast(t('restoredOk',[String(state.entries.length)]));
+}
+function renderBackupBanner(){
+  var el=$('#backup-banner');if(!el) return;
+  var it=el.querySelector('.itext'),bt=el.querySelector('[data-action]');
+  if(recoveredFromBackup){
+    el.classList.remove('hide');
+    it.textContent=t('bakRestored');bt.textContent=t('bakRestoredBtn');
+    bt.setAttribute('data-action','recover');
+    return;
+  }
+  if(unreadableRaw){
+    el.classList.remove('hide');
+    it.textContent=t('badKept');bt.textContent=t('unreadableBtn');
+    bt.setAttribute('data-action','recover');
+    return;
+  }
+  el.classList.add('hide');
+}
 var state=loadState();
 lang=state.lang;
 var ui={tab:'today',day:todayISO(),meal:'breakfast',q:'',pasteRaw:'',pasteParsed:null,pvFor:null};
@@ -567,7 +681,7 @@ function applyChrome(){
   $('#screen-title').textContent=t(TITLES[ui.tab]||'today');
   document.title=t('app')+' \u00B7 '+t(TITLES[ui.tab]||'today');
 }
-function render(){
+function render(){renderBackupBanner();
   ui.tab=readHash();
   var html='';
   if(ui.tab==='add') html=viewAdd();
@@ -649,6 +763,8 @@ function openSettings(){
     '<button class="btn ghost wide" data-action="open-targets">'+t('targetsTitle')+'</button>'+
     '<div class="sheet-note">'+t('settingsNote')+'</div>'+
     '<button class="btn ghost wide" data-action="export">'+t('exportBtn')+'</button>'+
+    '<div class="sheet-note">'+esc(lastExport()?t('lastExport',[lastExport()]):t('noExportYet'))+'</div>'+
+    '<button class="btn ghost wide" data-action="recover">'+esc(t('recoverBtn'))+'</button>'+
     '<label class="fl">'+t('importL')+'</label><input id="import-file" type="file" accept=".json,application/json">'+
     '<button class="btn ghost wide" data-action="do-import">'+t('importBtn')+'</button>'+
     '<button class="btn danger wide" data-action="ask-reset">'+t('resetBtn')+'</button>');
@@ -816,6 +932,8 @@ function exportData(){
     a.href=url;a.download='calories-backup-'+todayISO()+'.json';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(url);},3000);
+    try{localStorage.setItem(EXPORT_KEY,todayISO());}catch(e){}
+    renderBackupBanner();
     toast(t('backupDone'));
   }catch(e){toast(t('backupFail'));}
 }
@@ -907,6 +1025,8 @@ document.addEventListener('click',function(ev){
     return;
   }
   if(action==='export'){exportData();return;}
+  if(action==='recover'){openRecovery();return;}
+  if(action==='restore-key'){restoreKey(el.getAttribute('data-key')||'');return;}
   if(action==='do-import'){doImport();return;}
   if(action==='ask-reset'){
     openSheet(t('resetTitle'),
@@ -917,8 +1037,11 @@ document.addEventListener('click',function(ev){
   }
   if(action==='do-reset'){
     var keep=lang;
+    try{localStorage.removeItem(BACKUP_KEY);localStorage.removeItem(BAD_KEY);localStorage.removeItem(EXPORT_KEY);}catch(e){}
+    unreadableRaw=null;recoveredFromBackup=false;
     state=defaultState();state.lang=keep;lang=keep;
-    save();closeSheet();render();toast(t('resetDone'));
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(state));storageOK=true;}catch(e){storageOK=false;}
+    closeSheet();render();toast(t('resetDone'));
     return;
   }
   if(action==='install'){
