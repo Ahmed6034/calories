@@ -264,7 +264,9 @@ badKept:'البيانات اللي على الجهاز مش مقروءة، وس�
  resetBtn:'تصفير كل البيانات',resetTitle:'تصفير كل البيانات',
  resetNote:'ده هيمسح كل الأكل والمكتبة والأهداف ويرجّع التطبيق زي أول مرة.',resetQ:'أيوه، امسح كل حاجة',resetDone:'اتصفّرت البيانات',
  backupDone:'اتنزلت النسخة الاحتياطية',backupFail:'مش قادر أنزّل الملف هنا',pickFile:'اختار ملف النسخة الأول',imported:'اترجع البيانات',
- badFile:'الملف مش نسخة صالحة',readFail:'مش قادر أقرا الملف',delEntryQ:'تحذف السطر ده؟',
+ badFile:'الملف مش نسخة صالحة',
+ badJson:'الملف ده مش نسخة احتياطية صالحة (مش ملف JSON).',badShape:'الملف اتفتح بس مفيش فيه سجلات أكل. جرّب ملف تاني.',
+ restoredCount:'اترجع: {0} سجل',restoredEmpty:'الملف ده مفيهوش أي سجلات أكل',readFail:'مش قادر أقرا الملف',delEntryQ:'تحذف السطر ده؟',
  installBanner:'تقدر تثبّت التطبيق على شاشة الموبايل',installBtn:'ثبّت',installHint:'من قايمة المتصفح: «إضافة إلى الشاشة الرئيسية»',
  errGeneric:'حصل خطأ: {0}',noTargetTag:'بدون هدف',storageT:'المتصفح مش بيحفظ البيانات',storageB:'افتح الصفحة من Chrome، واعمل نسخة احتياطية من الإعدادات كل فترة.',
  setupT:'ابدأ في خطوتين',setup1:'حدّد هدف السعرات والماكروز من ⚙️',setup2:'ضيف الأكل اللي بتاكله في المكتبة، وبعدها ضيفه بضغطة'
@@ -300,7 +302,9 @@ badKept:'The saved data on this phone cannot be read; the original is kept',
  resetBtn:'Erase all data',resetTitle:'Erase all data',
  resetNote:'This deletes every entry, the library and the targets and returns the app to first run.',resetQ:'Yes, erase everything',resetDone:'All data erased',
  backupDone:'Backup downloaded',backupFail:'Could not download the file here',pickFile:'Choose the backup file first',imported:'Data restored',
- badFile:'That file is not a valid backup',readFail:'Could not read the file',delEntryQ:'Delete this entry?',
+ badFile:'That file is not a valid backup',
+ badJson:'That file is not a valid backup (it is not a JSON file).',badShape:'The file opened but has no food entries in it. Try another file.',
+ restoredCount:'Restored {0} entries',restoredEmpty:'That file has no food entries in it',readFail:'Could not read the file',delEntryQ:'Delete this entry?',
  installBanner:'You can install this app on your phone',installBtn:'Install',installHint:'From the browser menu: "Add to Home screen"',
  errGeneric:'Something went wrong: {0}',noTargetTag:'no target',storageT:'This browser will not save data',storageB:'Open the page in Chrome, and download a backup from Settings now and then.',
  setupT:'Start in 2 steps',setup1:'Set your calorie and macro targets in \u2699\uFE0F',setup2:'Add the foods you eat to the library, then add them with one tap'
@@ -439,7 +443,7 @@ function openRecovery(){
 function restoreKey(key){
   var raw=null;
   try{raw=localStorage.getItem(key);}catch(e){}
-  var o=raw?parseState(raw):null;
+  var o=raw?migrate(parseState(raw)):null;
   if(!o){toast(t('badFile'));return;}
   state=normalize(o);lang=state.lang;
   recoveredFromBackup=false;unreadableRaw=null;
@@ -926,7 +930,9 @@ function saveTargets(){
 }
 function exportData(){
   try{
-    var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+    var out={app:'calories',version:1,exported:todayISO(),lang:state.lang||lang,
+      targets:state.targets||defaultState().targets,foods:state.foods||[],entries:state.entries||[]};
+    var blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');
     a.href=url;a.download='calories-backup-'+todayISO()+'.json';
@@ -937,20 +943,64 @@ function exportData(){
     toast(t('backupDone'));
   }catch(e){toast(t('backupFail'));}
 }
+var NUM_ALIASES={kcal:['kcal','calories','calorie','cal','energy'],protein:['protein','prot','p'],
+  carbs:['carbs','carb','c'],fat:['fat','fats','f'],sugar:['sugar','sugars','s'],sodium:['sodium','salt','na']};
+function pickField(o,keys){
+  if(!o||typeof o!=='object') return undefined;
+  for(var i=0;i<keys.length;i++){
+    var v=o[keys[i]];
+    if(v!==undefined&&v!==null&&v!=='') return v;
+  }
+  return undefined;
+}
+function numField(o,keys){
+  var v=pickField(o,keys);
+  if(v===undefined) return 0;
+  var n=Number(String(v).replace(/[^0-9.\-]/g,''));
+  return isFinite(n)?n:0;
+}
+function migrateItem(e){
+  if(!e||typeof e!=='object') return null;
+  var r={id:e.id||uid(),
+    date:String(pickField(e,['date','day','d'])||todayISO()).slice(0,10),
+    meal:mealFromWord(pickField(e,['meal','when']))||pickField(e,['meal'])||'snack',
+    name:String(pickField(e,['name','title','food','desc','text','label'])||'').trim()};
+  Object.keys(NUM_ALIASES).forEach(function(k){r[k]=numField(e,NUM_ALIASES[k]);});
+  return r;
+}
+function migrate(o){
+  if(!o||typeof o!=='object') return null;
+  if(Array.isArray(o)) o={entries:o};
+  if(o.data&&typeof o.data==='object'&&!Array.isArray(o.entries)) o=o.data;
+  if(o.state&&typeof o.state==='object'&&!Array.isArray(o.entries)&&!Array.isArray(o.foods)) o=o.state;
+  if(!o||typeof o!=='object'||Array.isArray(o)) return null;
+  if(!Array.isArray(o.entries)&&Array.isArray(o.log)) o.entries=o.log;
+  if(!Array.isArray(o.entries)&&Array.isArray(o.meals)) o.entries=o.meals;
+  if(o.targets&&typeof o.targets==='object'){
+    var tt={};
+    Object.keys(NUM_ALIASES).forEach(function(k){tt[k]=numField(o.targets,NUM_ALIASES[k]);});
+    o.targets=tt;
+  }
+  if(Array.isArray(o.entries)) o.entries=o.entries.map(migrateItem).filter(Boolean);
+  if(Array.isArray(o.foods)) o.foods=o.foods.map(migrateItem).filter(Boolean);
+  return o;
+}
 function doImport(){
   var f=$('#import-file');
   if(!f||!f.files||!f.files.length){toast(t('pickFile'));return;}
   var reader=new FileReader();
   reader.onload=function(){
-    try{
-      var parsed=JSON.parse(String(reader.result));
-      if(!parsed||(!Array.isArray(parsed.entries)&&!Array.isArray(parsed.foods))) throw new Error('bad');
-      state=normalize(parsed);lang=state.lang;
-      save();closeSheet();render();toast(t('imported'));
-    }catch(e){toast(t('badFile'));}
+    var parsed=null;
+    try{parsed=JSON.parse(String(reader.result));}catch(e){toast(t('badJson'));return;}
+    var o=migrate(parsed);
+    if(!o||(!Array.isArray(o.entries)&&!Array.isArray(o.foods))){toast(t('badShape'));return;}
+    var n=Array.isArray(o.entries)?o.entries.length:0;
+    state=normalize(o);lang=state.lang;
+    save();closeSheet();render();
+    toast(n?t('restoredCount',[String(n)]):t('restoredEmpty'));
   };
   reader.onerror=function(){toast(t('readFail'));};
-  reader.readAsText(file.files[0]);
+  reader.readAsText(f.files[0]);
 }
 
 /* ---------- install ---------- */
